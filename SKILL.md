@@ -14,7 +14,8 @@ Consult the locally installed Codex CLI (`codex exec`, non-interactive) as an in
 Do NOT invoke on your own for routine work; it costs a real Codex turn (~30–90s each round).
 
 ## Setup facts
-- Command: `codex exec` (non-interactive). Verified on codex-cli 0.144.x, Windows/PowerShell.
+- Command: `codex exec` (non-interactive). Verified on codex-cli 0.144.x; flags are identical on Windows, macOS, and Linux.
+- **OS detection**: read the platform from the session environment — `win32` → use the PowerShell variants below; `darwin`/`linux` → use the bash variants. Never ask the user which OS they're on.
 - Codex's default model + reasoning effort come from `~/.codex/config.toml` (currently a GPT-5.x model at high effort). Only pass `-m <model>` if the user names a model.
 - Codex loads the user's Claude skills from `~/.agents/skills` at startup — you can tell it by name which skill to consult.
 - A round's stdout transcript can be 100KB+ (Codex dumps files it reads). ALWAYS redirect the transcript to a log file and capture the final answer with `-o`.
@@ -34,11 +35,19 @@ Create a working folder under the session scratchpad (e.g. `<scratchpad>\second-
 Never put secrets, API keys, or credentials in the brief.
 
 ### 2. Round 1 — ask Codex
+Windows (PowerShell):
 ```powershell
 $wd = "<scratchpad>\second-opinion"
 Get-Content "$wd\brief.md" -Raw | codex exec -s read-only -C "<project dir>" --skip-git-repo-check -c model_reasoning_summary="detailed" -o "$wd\round1.md" - *> "$wd\round1.log"
 Get-Content "$wd\round1.md" -Raw
 Select-String -Path "$wd\round1.log" -Pattern "session id:"
+```
+macOS / Linux (bash):
+```bash
+wd="<scratchpad>/second-opinion"
+codex exec -s read-only -C "<project dir>" --skip-git-repo-check -c model_reasoning_summary="detailed" -o "$wd/round1.md" - < "$wd/brief.md" > "$wd/round1.log" 2>&1
+cat "$wd/round1.md"
+grep "session id:" "$wd/round1.log"
 ```
 - `-` reads the brief from stdin (avoids quoting issues with long briefs).
 - `-C <project dir>`: point at the real project when the question references project files, so Codex can read them; otherwise point at the working folder.
@@ -55,8 +64,14 @@ Read Codex's verdict and reasoning and genuinely evaluate it:
 
 ### 4. Relay rounds (only if warranted, max 2 more)
 Only continue if there is genuine disagreement or an open question. Write `replyN.md` with Claude's counterpoints and reasoning, then resume the SAME Codex session:
+
+Windows (PowerShell):
 ```powershell
 Get-Content "$wd\reply1.md" -Raw | codex exec resume <session-id> --skip-git-repo-check -c model_reasoning_summary="detailed" -o "$wd\round2.md" - *> "$wd\round2.log"
+```
+macOS / Linux (bash):
+```bash
+codex exec resume <session-id> --skip-git-repo-check -c model_reasoning_summary="detailed" -o "$wd/round2.md" - < "$wd/reply1.md" > "$wd/round2.log" 2>&1
 ```
 - `resume` inherits the original sandbox and workdir; no need to repeat `-s`/`-C`.
 - In relays, ask for a per-point verdict: "CONCEDE / HOLD, one sentence of reasoning each, final version only if changed. Under 150 words."

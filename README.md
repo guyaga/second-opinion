@@ -91,9 +91,10 @@ docs or skills rather than trust consensus.
 - **OpenAI Codex CLI** v0.144+ installed and logged in (`codex login`);
   the skill uses whatever model + reasoning effort your `~/.codex/config.toml`
   sets
-- Command templates are **Windows PowerShell** (that's where this was built and
-  verified); the `codex exec` flags are identical on macOS/Linux — swap
-  `Get-Content -Raw |` for `cat |`
+- **Windows, macOS, and Linux** — the skill ships both PowerShell and bash
+  command templates and Claude picks the right one by detecting the session's
+  OS automatically (it never asks). Built and verified on Windows; the
+  `codex exec` flags are identical everywhere
 - Optional but recommended: expose your Claude skills to Codex via
   `~/.agents/skills` so both sides argue from the same playbooks
 
